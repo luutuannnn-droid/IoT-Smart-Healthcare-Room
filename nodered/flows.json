@@ -1,0 +1,808 @@
+[
+  {
+    "id": "tab_smartroom",
+    "type": "tab",
+    "label": "Smart Healthcare Room",
+    "disabled": false,
+    "info": "PHY3640 - Hệ thống Giám sát Nhịp tim & Môi trường Phòng bệnh (Lọc cảnh báo liên tục >= 15 giây)"
+  },
+  {
+    "id": "sr_ui_base",
+    "type": "ui-base",
+    "name": "Smart Room Dashboard",
+    "path": "/dashboard",
+    "appIcon": "",
+    "includeClientData": true,
+    "acceptsClientConfig": [
+      "ui-notification",
+      "ui-control"
+    ],
+    "showPathInSidebar": false,
+    "headerContent": "page",
+    "navigationStyle": "default",
+    "titleBarStyle": "default",
+    "showReconnectNotification": true,
+    "notificationDisplayTime": 1,
+    "showDisconnectNotification": true,
+    "allowInstall": false
+  },
+  {
+    "id": "sr_ui_theme",
+    "type": "ui-theme",
+    "name": "Healthcare Theme",
+    "colors": {
+      "surface": "#ffffff",
+      "primary": "#0277bd",
+      "bgPage": "#f4f6f8",
+      "groupBg": "#ffffff",
+      "groupOutline": "#d0d7de"
+    },
+    "sizes": {
+      "density": "default",
+      "pagePadding": "12px",
+      "groupGap": "12px",
+      "groupBorderRadius": "6px",
+      "widgetGap": "12px"
+    }
+  },
+  {
+    "id": "sr_broker",
+    "type": "mqtt-broker",
+    "name": "HiveMQ Public",
+    "broker": "broker.hivemq.com",
+    "port": 1883,
+    "clientid": "",
+    "autoConnect": true,
+    "usetls": false,
+    "protocolVersion": "4",
+    "keepalive": "60",
+    "cleansession": true
+  },
+  {
+    "id": "sr_page",
+    "type": "ui-page",
+    "name": "Giám sát Phòng bệnh",
+    "ui": "sr_ui_base",
+    "path": "/smart-room",
+    "icon": "heart-pulse",
+    "layout": "grid",
+    "theme": "sr_ui_theme",
+    "breakpoints": [
+      { "name": "Default", "px": "0", "cols": "3" },
+      { "name": "Tablet", "px": "576", "cols": "6" },
+      { "name": "Small Desktop", "px": "768", "cols": "9" },
+      { "name": "Desktop", "px": "1024", "cols": "12" }
+    ],
+    "order": 1,
+    "className": "",
+    "visible": "true",
+    "disabled": "false"
+  },
+  {
+    "id": "grp_status",
+    "type": "ui-group",
+    "name": "Trạng thái & Bộ lọc cảnh báo 15s",
+    "page": "sr_page",
+    "width": 4,
+    "height": 1,
+    "order": 1,
+    "showTitle": true,
+    "className": "",
+    "visible": "true",
+    "disabled": "false",
+    "groupType": "default"
+  },
+  {
+    "id": "grp_gauges",
+    "type": "ui-group",
+    "name": "Chỉ số sức khỏe & Môi trường",
+    "page": "sr_page",
+    "width": 8,
+    "height": 1,
+    "order": 2,
+    "showTitle": true,
+    "className": "",
+    "visible": "true",
+    "disabled": "false",
+    "groupType": "default"
+  },
+  {
+    "id": "grp_charts",
+    "type": "ui-group",
+    "name": "Đồ thị thời gian thực",
+    "page": "sr_page",
+    "width": 8,
+    "height": 1,
+    "order": 3,
+    "showTitle": true,
+    "className": "",
+    "visible": "true",
+    "disabled": "false",
+    "groupType": "default"
+  },
+  {
+    "id": "grp_control",
+    "type": "ui-group",
+    "name": "Cài đặt ngưỡng & Điều khiển từ xa",
+    "page": "sr_page",
+    "width": 4,
+    "height": 1,
+    "order": 4,
+    "showTitle": true,
+    "className": "",
+    "visible": "true",
+    "disabled": "false",
+    "groupType": "default"
+  },
+  {
+    "id": "mqtt_in_telemetry",
+    "type": "mqtt in",
+    "z": "tab_smartroom",
+    "name": "Telemetry ESP32",
+    "topic": "phy3640/tuan23001637/smart_room/telemetry",
+    "qos": "0",
+    "datatype": "json",
+    "broker": "sr_broker",
+    "nl": false,
+    "rap": true,
+    "rh": 0,
+    "x": 120,
+    "y": 140,
+    "wires": [
+      [
+        "fn_split_telemetry",
+        "fn_alarm_filter_15s"
+      ]
+    ]
+  },
+  {
+    "id": "mqtt_in_status",
+    "type": "mqtt in",
+    "z": "tab_smartroom",
+    "name": "Device LWT Status",
+    "topic": "phy3640/tuan23001637/smart_room/status",
+    "qos": "0",
+    "datatype": "utf8",
+    "broker": "sr_broker",
+    "nl": false,
+    "rap": true,
+    "rh": 0,
+    "x": 130,
+    "y": 60,
+    "wires": [
+      [
+        "fn_device_status"
+      ]
+    ]
+  },
+  {
+    "id": "fn_device_status",
+    "type": "function",
+    "z": "tab_smartroom",
+    "name": "Xử lý Online / Offline",
+    "func": "const s = String(msg.payload || '').trim().toLowerCase();\nconst online = (s === 'online');\nflow.set('device_online', online);\nif (!online) {\n  // Reset bộ đếm lọc 15s nếu ESP32 mất kết nối đột ngột\n  const st = flow.get('alarm_state');\n  if (st) {\n    st.bpmSinceMs = null;\n    st.envSinceMs = null;\n    flow.set('alarm_state', st);\n  }\n}\nreturn { payload: online ? '🟢 ONLINE (ESP32 đang truyền dữ liệu)' : '🔴 OFFLINE (Mất kết nối thiết bị!)' };",
+    "outputs": 1,
+    "noerr": 0,
+    "initialize": "",
+    "finalize": "",
+    "libs": [],
+    "x": 370,
+    "y": 60,
+    "wires": [
+      [
+        "tx_online"
+      ]
+    ]
+  },
+  {
+    "id": "fn_split_telemetry",
+    "type": "function",
+    "z": "tab_smartroom",
+    "name": "Tách dữ liệu Dashboard",
+    "func": "const d = msg.payload;\nif (typeof d !== 'object' || d === null) return null;\n\nconst bpm = (typeof d.bpm === 'number') ? d.bpm : 0;\nconst temp = (typeof d.temp === 'number') ? d.temp : null;\nconst hum = (typeof d.hum === 'number') ? d.hum : null;\n\nconst bpmMsg = { payload: bpm, topic: 'Nhịp tim (BPM)' };\nconst tempGauge = (temp !== null) ? { payload: temp } : null;\nconst humGauge  = (hum !== null) ? { payload: hum } : null;\nconst envMsgs = [];\nif (temp !== null) envMsgs.push({ payload: temp, topic: 'Nhiệt độ (°C)' });\nif (hum !== null)  envMsgs.push({ payload: hum,  topic: 'Độ ẩm (%)' });\n\nconst sensorWarn = (d.max_ok === 0) ? ' ⚠️ [Lỗi MAX30102]' : ((d.dht_ok === 0) ? ' ⚠️ [Lỗi DHT22]' : '');\nconst limInfo = `Ngưỡng: BPM ${d.bpm_low ?? 50}-${d.bpm_high ?? 100} | T ${d.temp_low ?? 18}-${d.temp_high ?? 32}°C | H ≤ ${d.hum_high ?? 80}%`;\nconst stateStr = `${d.state || 'IDLE'} — ${d.message || ''}${sensorWarn} (${limInfo})`;\n\nreturn [\n  bpmMsg,\n  tempGauge,\n  humGauge,\n  envMsgs.length ? envMsgs : null,\n  { payload: stateStr }\n];",
+    "outputs": 5,
+    "noerr": 0,
+    "initialize": "",
+    "finalize": "",
+    "libs": [],
+    "x": 370,
+    "y": 140,
+    "wires": [
+      [
+        "g_bpm",
+        "ch_bpm"
+      ],
+      [
+        "g_temp"
+      ],
+      [
+        "g_hum"
+      ],
+      [
+        "ch_env"
+      ],
+      [
+        "tx_state"
+      ]
+    ]
+  },
+  {
+    "id": "fn_alarm_filter_15s",
+    "type": "function",
+    "z": "tab_smartroom",
+    "name": "Bộ lọc cảnh báo liên tục >= 15s (Chống báo giả)",
+    "func": "const d = msg.payload;\nif (typeof d !== 'object' || d === null) return null;\n\nconst now = Date.now();\nconst holdSec = Number(flow.get('alert_hold_s') || 15);        // Mặc định >= 15 giây theo yêu cầu\nconst cooldownSec = Number(flow.get('alert_cooldown_s') || 60); // Giãn cách chống spam 60 giây\n\nlet st = flow.get('alarm_state') || {\n  bpmSinceMs: null,\n  bpmAlertSent: false,\n  lastBpmNotifyMs: 0,\n  envSinceMs: null,\n  envAlertSent: false,\n  lastEnvNotifyMs: 0,\n  lastSosNotifyMs: 0,\n  lastFilterNote: '✅ Bình thường (Chưa phát hiện bất thường)',\n  history: []\n};\n\nconst bpmLow   = (typeof d.bpm_low === 'number')   ? d.bpm_low   : 50;\nconst bpmHigh  = (typeof d.bpm_high === 'number')  ? d.bpm_high  : 100;\nconst tempLow  = (typeof d.temp_low === 'number')  ? d.temp_low  : 18;\nconst tempHigh = (typeof d.temp_high === 'number') ? d.temp_high : 32;\nconst humHigh  = (typeof d.hum_high === 'number')  ? d.hum_high  : 80;\n\nconst bpmBad = (d.bpm_abnormal === 1) || (\n  d.state === 'MEASURING' && d.finger === 1 && typeof d.bpm === 'number' && d.bpm > 0 &&\n  (d.bpm < bpmLow || d.bpm > bpmHigh)\n);\nconst tempLowBad  = (typeof d.temp === 'number') && (d.temp < tempLow);\nconst tempHighBad = (typeof d.temp === 'number') && (d.temp > tempHigh);\nconst humHighBad  = (typeof d.hum === 'number')  && (d.hum > humHigh);\nconst envBad      = tempLowBad || tempHighBad || humHighBad;\nconst isSos       = (d.sos === 1 || d.alarm_reason === 'SOS');\n\nconst timeStr = new Date(now).toLocaleTimeString('vi-VN');\nlet outNotify = null;\nlet outEmail  = null;\nlet outSms    = null;\nlet statusParts = [];\n\nfunction buildAlertMessages(code, title, detail) {\n  const body =\n    `[${title}]\\n` +\n    `Thời gian: ${new Date(now).toLocaleString('vi-VN')}\\n` +\n    `Chi tiết: ${detail}\\n` +\n    `Chỉ số hiện tại: BPM=${d.bpm ?? '--'} | Nhiệt độ=${d.temp ?? '--'}°C | Độ ẩm=${d.hum ?? '--'}%\\n` +\n    `Ngưỡng an toàn: BPM ${bpmLow}-${bpmHigh} | T ${tempLow}-${tempHigh}°C | H <= ${humHigh}%`;\n\n  outNotify = { payload: `🚨 ${title}: ${detail}` };\n  outEmail = {\n    to: 'nguoinha@gmail.com',\n    topic: `[SMART ROOM - ${code}] ${title}`,\n    payload: body\n  };\n  outSms = {\n    payload: {\n      channel: 'SMS_WEBHOOK',\n      code,\n      timestamp: new Date(now).toISOString(),\n      text: `[CANH BAO ${code}] ${detail} | BPM=${d.bpm ?? '--'}, T=${d.temp ?? '--'}C, H=${d.hum ?? '--'}%`\n    }\n  };\n  st.history.unshift(`${timeStr} | [${code}] ${detail}`);\n  if (st.history.length > 6) st.history.pop();\n}\n\n// 1. SOS KHẨN CẤP (bỏ qua thời gian chờ 15s, gửi ngay lập tức)\nif (isSos) {\n  statusParts.push('🆘 SOS KHẨN CẤP TỪ PHÒNG BỆNH!');\n  if (now - st.lastSosNotifyMs >= 30000) {\n    st.lastSosNotifyMs = now;\n    buildAlertMessages('SOS', 'CẤP CỨU KHẨN CẤP (NÚT SOS)', 'Bệnh nhân đã nhấn giữ nút SOS gọi người nhà!');\n  }\n}\n\n// 2. BỘ LỌC NHỊP TIM BẤT THƯỜNG LIÊN TỤC >= 15 GIÂY\nif (bpmBad) {\n  if (st.bpmSinceMs === null) {\n    st.bpmSinceMs = now;\n    st.bpmAlertSent = false;\n  }\n  const heldS = (now - st.bpmSinceMs) / 1000;\n  const bpmLabel = (d.bpm < bpmLow) ? `Nhịp tim quá thấp (${d.bpm} < ${bpmLow} BPM)` : `Nhịp tim quá cao (${d.bpm} > ${bpmHigh} BPM)`;\n  if (heldS < holdSec) {\n    statusParts.push(`⏳ Đang lọc nhiễu BPM: ${Math.floor(heldS)}s / ${holdSec}s (${bpmLabel})`);\n  } else {\n    statusParts.push(`🚨 XÁC NHẬN BPM BẤT THƯỜNG (${Math.floor(heldS)}s ≥ ${holdSec}s)`);\n    if (!st.bpmAlertSent || (now - st.lastBpmNotifyMs >= cooldownSec * 1000)) {\n      st.bpmAlertSent = true;\n      st.lastBpmNotifyMs = now;\n      buildAlertMessages('BPM_15S', 'CẢNH BÁO NHỊP TIM BẤT THƯỜNG', `${bpmLabel} kéo dài liên tục ${Math.floor(heldS)} giây.`);\n    }\n  }\n} else {\n  if (st.bpmSinceMs !== null && !st.bpmAlertSent) {\n    const dropS = ((now - st.bpmSinceMs) / 1000).toFixed(1);\n    st.lastFilterNote = `✅ Đã lọc bỏ nhiễu BPM tức thời (${dropS}s < ${holdSec}s) lúc ${timeStr}`;\n  }\n  st.bpmSinceMs = null;\n  st.bpmAlertSent = false;\n}\n\n// 3. BỘ LỌC MÔI TRƯỜNG BẤT THƯỜNG LIÊN TỤC >= 15 GIÂY\nif (envBad) {\n  if (st.envSinceMs === null) {\n    st.envSinceMs = now;\n    st.envAlertSent = false;\n  }\n  const heldS = (now - st.envSinceMs) / 1000;\n  const reasons = [];\n  if (tempHighBad) reasons.push(`Phòng quá nóng (${d.temp}°C > ${tempHigh}°C)`);\n  if (tempLowBad)  reasons.push(`Phòng quá lạnh (${d.temp}°C < ${tempLow}°C)`);\n  if (humHighBad)  reasons.push(`Độ ẩm cao (${d.hum}% > ${humHigh}%)`);\n  const envLabel = reasons.join(', ');\n\n  if (heldS < holdSec) {\n    statusParts.push(`⏳ Đang lọc môi trường: ${Math.floor(heldS)}s / ${holdSec}s (${envLabel})`);\n  } else {\n    statusParts.push(`🚨 XÁC NHẬN MÔI TRƯỜNG BẤT THƯỜNG (${Math.floor(heldS)}s ≥ ${holdSec}s)`);\n    if ((!st.envAlertSent || (now - st.lastEnvNotifyMs >= cooldownSec * 1000)) && !outEmail) {\n      st.envAlertSent = true;\n      st.lastEnvNotifyMs = now;\n      buildAlertMessages('ENV_15S', 'CẢNH BÁO MÔI TRƯỜNG PHÒNG BỆNH', `${envLabel} kéo dài liên tục ${Math.floor(heldS)} giây.`);\n    }\n  }\n} else {\n  st.envSinceMs = null;\n  st.envAlertSent = false;\n}\n\nflow.set('alarm_state', st);\n\nconst filterText = statusParts.length ? statusParts.join(' | ') : st.lastFilterNote;\nconst historyText = st.history.length ? st.history.join('  •  ') : 'Chưa có cảnh báo nào được kích hoạt.';\n\nreturn [\n  { payload: filterText },\n  { payload: historyText },\n  outNotify,\n  outEmail,\n  outSms\n];",
+    "outputs": 5,
+    "noerr": 0,
+    "initialize": "",
+    "finalize": "",
+    "libs": [],
+    "x": 420,
+    "y": 300,
+    "wires": [
+      [
+        "tx_filter_status"
+      ],
+      [
+        "tx_alert_history"
+      ],
+      [
+        "ui_notify_alert"
+      ],
+      [
+        "dbg_email"
+      ],
+      [
+        "dbg_sms"
+      ]
+    ]
+  },
+  {
+    "id": "cmt_email_sms",
+    "type": "comment",
+    "z": "tab_smartroom",
+    "name": "Hướng dẫn nối Gmail & SMS thật vào 2 đầu ra cuối của node lọc 15s",
+    "info": "1. Gmail: Cài `node-red-node-email` trong Manage Palette -> kéo node `email out` nối song song với node `Email Alert (Gmail Payload)` (msg.to, msg.topic, msg.payload đã chuẩn định dạng).\n2. SMS / Telegram: Kéo node `http request` (POST) nối song song với `SMS / Webhook Alert` tới API Twilio / CallMeBot / Telegram Bot.",
+    "x": 790,
+    "y": 430,
+    "wires": []
+  },
+  {
+    "id": "dbg_email",
+    "type": "debug",
+    "z": "tab_smartroom",
+    "name": "Email Alert (Gmail Payload)",
+    "active": true,
+    "tosidebar": true,
+    "console": false,
+    "tostatus": true,
+    "complete": "true",
+    "targetType": "full",
+    "statusVal": "topic",
+    "statusType": "msg",
+    "x": 800,
+    "y": 340,
+    "wires": []
+  },
+  {
+    "id": "dbg_sms",
+    "type": "debug",
+    "z": "tab_smartroom",
+    "name": "SMS / Webhook Alert",
+    "active": true,
+    "tosidebar": true,
+    "console": false,
+    "tostatus": true,
+    "complete": "payload",
+    "targetType": "msg",
+    "statusVal": "payload.code",
+    "statusType": "msg",
+    "x": 780,
+    "y": 390,
+    "wires": []
+  },
+  {
+    "id": "ui_notify_alert",
+    "type": "ui-notification",
+    "z": "tab_smartroom",
+    "ui": "sr_ui_base",
+    "position": "top right",
+    "colorDefault": false,
+    "color": "#d32f2f",
+    "displayTime": "8",
+    "showCountdown": true,
+    "outputs": 1,
+    "allowDismiss": true,
+    "dismissText": "Đã biết",
+    "allowConfirm": false,
+    "confirmText": "Confirm",
+    "raw": false,
+    "className": "",
+    "name": "Popup Cảnh báo khẩn",
+    "x": 780,
+    "y": 290,
+    "wires": [
+      []
+    ]
+  },
+  {
+    "id": "tx_online",
+    "type": "ui-text",
+    "z": "tab_smartroom",
+    "group": "grp_status",
+    "order": 1,
+    "width": 4,
+    "height": 1,
+    "name": "Trạng thái kết nối",
+    "label": "Thiết bị ESP32:",
+    "format": "{{msg.payload}}",
+    "layout": "row-spread",
+    "style": true,
+    "font": "Arial,Arial,Helvetica,sans-serif",
+    "fontSize": "14",
+    "color": "#1b5e20",
+    "wrapText": true,
+    "className": "",
+    "value": "payload",
+    "valueType": "msg",
+    "x": 650,
+    "y": 60,
+    "wires": []
+  },
+  {
+    "id": "tx_state",
+    "type": "ui-text",
+    "z": "tab_smartroom",
+    "group": "grp_status",
+    "order": 2,
+    "width": 4,
+    "height": 2,
+    "name": "Trạng thái đo",
+    "label": "Chế độ hoạt động:",
+    "format": "{{msg.payload}}",
+    "layout": "col-center",
+    "style": true,
+    "font": "Arial,Arial,Helvetica,sans-serif",
+    "fontSize": "14",
+    "color": "#0277bd",
+    "wrapText": true,
+    "className": "",
+    "value": "payload",
+    "valueType": "msg",
+    "x": 660,
+    "y": 190,
+    "wires": []
+  },
+  {
+    "id": "tx_filter_status",
+    "type": "ui-text",
+    "z": "tab_smartroom",
+    "group": "grp_status",
+    "order": 3,
+    "width": 4,
+    "height": 2,
+    "name": "Bộ lọc 15s",
+    "label": "Bộ lọc cảnh báo 15s:",
+    "format": "{{msg.payload}}",
+    "layout": "col-center",
+    "style": true,
+    "font": "Arial,Arial,Helvetica,sans-serif",
+    "fontSize": "14",
+    "color": "#c62828",
+    "wrapText": true,
+    "className": "",
+    "value": "payload",
+    "valueType": "msg",
+    "x": 750,
+    "y": 230,
+    "wires": []
+  },
+  {
+    "id": "tx_alert_history",
+    "type": "ui-text",
+    "z": "tab_smartroom",
+    "group": "grp_status",
+    "order": 4,
+    "width": 4,
+    "height": 2,
+    "name": "Lịch sử cảnh báo",
+    "label": "Lịch sử đã gửi Email/SMS:",
+    "format": "{{msg.payload}}",
+    "layout": "col-center",
+    "style": true,
+    "font": "Arial,Arial,Helvetica,sans-serif",
+    "fontSize": "12",
+    "color": "#455a64",
+    "wrapText": true,
+    "className": "",
+    "value": "payload",
+    "valueType": "msg",
+    "x": 770,
+    "y": 260,
+    "wires": []
+  },
+  {
+    "id": "g_bpm",
+    "type": "ui-gauge",
+    "z": "tab_smartroom",
+    "name": "Gauge Nhịp tim",
+    "group": "grp_gauges",
+    "order": 1,
+    "value": "payload",
+    "valueType": "msg",
+    "width": 3,
+    "height": 3,
+    "gtype": "gauge-half",
+    "gstyle": "needle",
+    "title": "Nhịp tim (BPM)",
+    "alwaysShowTitle": true,
+    "floatingTitlePosition": "top-left",
+    "units": "BPM",
+    "icon": "",
+    "prefix": "",
+    "suffix": "",
+    "segments": [
+      { "from": "0", "color": "#ff9800", "text": "Thấp", "textType": "label" },
+      { "from": "50", "color": "#4caf50", "text": "Ổn định", "textType": "label" },
+      { "from": "101", "color": "#f44336", "text": "Cao", "textType": "label" }
+    ],
+    "min": 0,
+    "max": 160,
+    "sizeThickness": 16,
+    "sizeGap": 4,
+    "sizeKeyThickness": 8,
+    "styleRounded": true,
+    "styleGlow": false,
+    "className": "",
+    "x": 660,
+    "y": 90,
+    "wires": [
+      []
+    ]
+  },
+  {
+    "id": "g_temp",
+    "type": "ui-gauge",
+    "z": "tab_smartroom",
+    "name": "Gauge Nhiệt độ",
+    "group": "grp_gauges",
+    "order": 2,
+    "value": "payload",
+    "valueType": "msg",
+    "width": 3,
+    "height": 3,
+    "gtype": "gauge-half",
+    "gstyle": "needle",
+    "title": "Nhiệt độ phòng",
+    "alwaysShowTitle": true,
+    "floatingTitlePosition": "top-left",
+    "units": "°C",
+    "icon": "",
+    "prefix": "",
+    "suffix": "",
+    "segments": [
+      { "from": "0", "color": "#2196f3", "text": "Lạnh", "textType": "label" },
+      { "from": "18", "color": "#4caf50", "text": "An toàn", "textType": "label" },
+      { "from": "32.1", "color": "#f44336", "text": "Nóng", "textType": "label" }
+    ],
+    "min": 0,
+    "max": 50,
+    "sizeThickness": 16,
+    "sizeGap": 4,
+    "sizeKeyThickness": 8,
+    "styleRounded": true,
+    "styleGlow": false,
+    "className": "",
+    "x": 660,
+    "y": 125,
+    "wires": [
+      []
+    ]
+  },
+  {
+    "id": "g_hum",
+    "type": "ui-gauge",
+    "z": "tab_smartroom",
+    "name": "Gauge Độ ẩm",
+    "group": "grp_gauges",
+    "order": 3,
+    "value": "payload",
+    "valueType": "msg",
+    "width": 2,
+    "height": 3,
+    "gtype": "gauge-half",
+    "gstyle": "needle",
+    "title": "Độ ẩm phòng",
+    "alwaysShowTitle": true,
+    "floatingTitlePosition": "top-left",
+    "units": "%",
+    "icon": "",
+    "prefix": "",
+    "suffix": "",
+    "segments": [
+      { "from": "0", "color": "#4caf50", "text": "Ổn định", "textType": "label" },
+      { "from": "80.1", "color": "#f44336", "text": "Ẩm cao", "textType": "label" }
+    ],
+    "min": 0,
+    "max": 100,
+    "sizeThickness": 16,
+    "sizeGap": 4,
+    "sizeKeyThickness": 8,
+    "styleRounded": true,
+    "styleGlow": false,
+    "className": "",
+    "x": 660,
+    "y": 155,
+    "wires": [
+      []
+    ]
+  },
+  {
+    "id": "ch_bpm",
+    "type": "ui-chart",
+    "z": "tab_smartroom",
+    "group": "grp_charts",
+    "name": "Biểu đồ Nhịp tim",
+    "label": "Biểu đồ Nhịp tim theo thời gian (BPM)",
+    "order": 1,
+    "chartType": "line",
+    "category": "topic",
+    "categoryType": "msg",
+    "xAxisLabel": "",
+    "xAxisProperty": "",
+    "xAxisPropertyType": "timestamp",
+    "xAxisType": "time",
+    "xAxisFormat": "",
+    "xAxisFormatType": "auto",
+    "xmin": "",
+    "xmax": "",
+    "yAxisLabel": "BPM",
+    "yAxisProperty": "payload",
+    "yAxisPropertyType": "msg",
+    "ymin": "0",
+    "ymax": "160",
+    "action": "append",
+    "stackSeries": false,
+    "pointShape": "circle",
+    "pointRadius": "2",
+    "showLegend": true,
+    "removeOlder": "5",
+    "removeOlderUnit": "60",
+    "removeOlderPoints": "",
+    "colors": [
+      "#e53935"
+    ],
+    "width": 8,
+    "height": 4,
+    "className": "",
+    "interpolation": "linear",
+    "x": 910,
+    "y": 90,
+    "wires": [
+      []
+    ]
+  },
+  {
+    "id": "ch_env",
+    "type": "ui-chart",
+    "z": "tab_smartroom",
+    "group": "grp_charts",
+    "name": "Biểu đồ Môi trường",
+    "label": "Biểu đồ Nhiệt độ (°C) & Độ ẩm (%) phòng bệnh",
+    "order": 2,
+    "chartType": "line",
+    "category": "topic",
+    "categoryType": "msg",
+    "xAxisLabel": "",
+    "xAxisProperty": "",
+    "xAxisPropertyType": "timestamp",
+    "xAxisType": "time",
+    "xAxisFormat": "",
+    "xAxisFormatType": "auto",
+    "xmin": "",
+    "xmax": "",
+    "yAxisLabel": "°C / %",
+    "yAxisProperty": "payload",
+    "yAxisPropertyType": "msg",
+    "ymin": "0",
+    "ymax": "100",
+    "action": "append",
+    "stackSeries": false,
+    "pointShape": "circle",
+    "pointRadius": "1",
+    "showLegend": true,
+    "removeOlder": "10",
+    "removeOlderUnit": "60",
+    "removeOlderPoints": "",
+    "colors": [
+      "#fb8c00",
+      "#1e88e5"
+    ],
+    "width": 8,
+    "height": 4,
+    "className": "",
+    "interpolation": "linear",
+    "x": 920,
+    "y": 155,
+    "wires": [
+      []
+    ]
+  },
+  {
+    "id": "frm_limits",
+    "type": "ui-form",
+    "z": "tab_smartroom",
+    "name": "Form cài đặt ngưỡng",
+    "group": "grp_control",
+    "label": "Cập nhật ngưỡng cảnh báo & Bộ lọc thời gian",
+    "order": 1,
+    "width": 4,
+    "height": 4,
+    "options": [
+      { "label": "BPM thấp nhất (mặc định 50)", "key": "bpm_low", "type": "number", "required": true, "rows": null },
+      { "label": "BPM cao nhất (mặc định 100)", "key": "bpm_high", "type": "number", "required": true, "rows": null },
+      { "label": "Nhiệt độ lạnh °C (mặc định 18)", "key": "temp_low", "type": "number", "required": true, "rows": null },
+      { "label": "Nhiệt độ nóng °C (mặc định 32)", "key": "temp_high", "type": "number", "required": true, "rows": null },
+      { "label": "Độ ẩm tối đa % (mặc định 80)", "key": "hum_high", "type": "number", "required": true, "rows": null },
+      { "label": "Thời gian lọc Email/SMS (giây, mặc định 15)", "key": "alert_hold_s", "type": "number", "required": true, "rows": null },
+      { "label": "Mã bảo mật (Token)", "key": "token", "type": "text", "required": true, "rows": null }
+    ],
+    "formValue": {
+      "bpm_low": 50,
+      "bpm_high": 100,
+      "temp_low": 18,
+      "temp_high": 32,
+      "hum_high": 80,
+      "alert_hold_s": 15,
+      "token": "tuan23001637"
+    },
+    "payload": "",
+    "submit": "Lưu & Gửi xuống ESP32",
+    "cancel": "Hủy",
+    "resetOnSubmit": false,
+    "topic": "topic",
+    "topicType": "msg",
+    "splitLayout": false,
+    "className": "",
+    "x": 140,
+    "y": 460,
+    "wires": [
+      [
+        "fn_build_set_limit"
+      ]
+    ]
+  },
+  {
+    "id": "fn_build_set_limit",
+    "type": "function",
+    "z": "tab_smartroom",
+    "name": "Build SET_LIMIT",
+    "func": "const f = msg.payload || {};\nconst holdS = Number(f.alert_hold_s);\nif (holdS >= 5 && holdS <= 120) {\n  flow.set('alert_hold_s', holdS);\n}\nreturn {\n  payload: {\n    action: 'SET_LIMIT',\n    token: String(f.token || 'tuan23001637'),\n    bpm_low: Number(f.bpm_low),\n    bpm_high: Number(f.bpm_high),\n    temp_low: Number(f.temp_low),\n    temp_high: Number(f.temp_high),\n    hum_high: Number(f.hum_high)\n  }\n};",
+    "outputs": 1,
+    "noerr": 0,
+    "initialize": "",
+    "finalize": "",
+    "libs": [],
+    "x": 380,
+    "y": 460,
+    "wires": [
+      [
+        "mqtt_out_command"
+      ]
+    ]
+  },
+  {
+    "id": "btn_snooze",
+    "type": "ui-button",
+    "z": "tab_smartroom",
+    "group": "grp_control",
+    "name": "Snooze",
+    "label": "🔇 TẠM TẮT CÒI (SNOOZE 2 PHÚT)",
+    "order": 2,
+    "width": 4,
+    "height": 1,
+    "emulateClick": false,
+    "tooltip": "Tắt tiếng còi trên ESP32 trong 120s, đèn LED và giám sát vẫn hoạt động",
+    "color": "#ffffff",
+    "bgcolor": "#ef6c00",
+    "className": "",
+    "icon": "mdi-volume-off",
+    "iconPosition": "left",
+    "payload": "snooze",
+    "payloadType": "str",
+    "topic": "topic",
+    "topicType": "msg",
+    "x": 140,
+    "y": 520,
+    "wires": [
+      [
+        "fn_snooze"
+      ]
+    ]
+  },
+  {
+    "id": "fn_snooze",
+    "type": "function",
+    "z": "tab_smartroom",
+    "name": "Build SNOOZE",
+    "func": "return { payload: { action: 'SNOOZE', token: 'tuan23001637' } };",
+    "outputs": 1,
+    "noerr": 0,
+    "initialize": "",
+    "finalize": "",
+    "libs": [],
+    "x": 370,
+    "y": 520,
+    "wires": [
+      [
+        "mqtt_out_command"
+      ]
+    ]
+  },
+  {
+    "id": "btn_clear_sos",
+    "type": "ui-button",
+    "z": "tab_smartroom",
+    "group": "grp_control",
+    "name": "Clear SOS",
+    "label": "✅ TẮT SOS & RESET BỘ LỌC 15s",
+    "order": 3,
+    "width": 4,
+    "height": 1,
+    "emulateClick": false,
+    "tooltip": "Xóa cảnh báo SOS trên ESP32 và đặt lại bộ đếm lọc trên Node-RED",
+    "color": "#ffffff",
+    "bgcolor": "#2e7d32",
+    "className": "",
+    "icon": "mdi-check-circle",
+    "iconPosition": "left",
+    "payload": "clear",
+    "payloadType": "str",
+    "topic": "topic",
+    "topicType": "msg",
+    "x": 140,
+    "y": 580,
+    "wires": [
+      [
+        "fn_clear_sos"
+      ]
+    ]
+  },
+  {
+    "id": "fn_clear_sos",
+    "type": "function",
+    "z": "tab_smartroom",
+    "name": "Build CLEAR_SOS",
+    "func": "flow.set('alarm_state', null);\nreturn { payload: { action: 'CLEAR_SOS', token: 'tuan23001637' } };",
+    "outputs": 1,
+    "noerr": 0,
+    "initialize": "",
+    "finalize": "",
+    "libs": [],
+    "x": 380,
+    "y": 580,
+    "wires": [
+      [
+        "mqtt_out_command"
+      ]
+    ]
+  },
+  {
+    "id": "mqtt_out_command",
+    "type": "mqtt out",
+    "z": "tab_smartroom",
+    "name": "Command ESP32",
+    "topic": "phy3640/tuan23001637/smart_room/command",
+    "qos": "0",
+    "retain": "false",
+    "respTopic": "",
+    "contentType": "",
+    "userProps": "",
+    "correl": "",
+    "expiry": "",
+    "broker": "sr_broker",
+    "x": 650,
+    "y": 520,
+    "wires": []
+  }
+]

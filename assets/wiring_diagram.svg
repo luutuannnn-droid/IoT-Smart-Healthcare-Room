@@ -1,0 +1,71 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="940" height="555" viewBox="0 0 940 555" font-family="Segoe UI, Arial, sans-serif" font-size="14">
+  <rect width="940" height="555" fill="#fafafa"/>
+  <text x="470" y="32" text-anchor="middle" font-size="20" font-weight="bold" fill="#263238">Wiring Diagram - Smart Healthcare Room Monitor (ESP32 CP2102)</text>
+
+  <!-- ESP32 CP2102 Center Block -->
+  <rect x="355" y="70" width="230" height="425" rx="12" fill="#263238"/>
+  <text x="470" y="102" text-anchor="middle" fill="#ffffff" font-size="18" font-weight="bold">ESP32 DevKit CP2102</text>
+  <text x="470" y="122" text-anchor="middle" fill="#90a4ae" font-size="12">(Dual-Core 240MHz, Wi-Fi, NVS Flash)</text>
+  <g fill="#cfd8dc" font-size="13">
+    <text x="368" y="160">GPIO21 (SDA)</text>
+    <text x="368" y="195">GPIO22 (SCL)</text>
+    <text x="368" y="235">3V3 / GND</text>
+    <text x="368" y="310">GPIO32</text>
+    <text x="368" y="420">GPIO0 (BOOT)</text>
+
+    <text x="572" y="160" text-anchor="end">GPIO21 (SDA)</text>
+    <text x="572" y="195" text-anchor="end">GPIO22 (SCL)</text>
+    <text x="572" y="305" text-anchor="end">GPIO19</text>
+    <text x="572" y="415" text-anchor="end">GPIO18</text>
+  </g>
+  <text x="470" y="460" text-anchor="middle" fill="#80cbc4" font-size="12">Core 1: Sensors + Filter + OLED</text>
+  <text x="470" y="478" text-anchor="middle" fill="#80cbc4" font-size="12">Core 0: Wi-Fi + MQTT Telemetry</text>
+
+  <!-- Left Side: Sensors & Button -->
+  <rect x="20" y="110" width="255" height="125" rx="8" fill="#ffcdd2" stroke="#c62828" stroke-width="1.5"/>
+  <text x="147" y="135" text-anchor="middle" font-weight="bold" fill="#b71c1c">MAX30102 (PPG Heart Rate)</text>
+  <text x="147" y="160" text-anchor="middle" font-size="13">SDA -&gt; GPIO21 | SCL -&gt; GPIO22</text>
+  <text x="147" y="182" text-anchor="middle" font-size="13">VIN -&gt; 3V3 | GND -&gt; GND</text>
+  <text x="147" y="204" text-anchor="middle" font-size="12" fill="#444">I2C 100kHz (Addr 0x57), 50 SPS</text>
+  <text x="147" y="222" text-anchor="middle" font-size="12" fill="#444">FIFO Timestamp + Trimmed Mean</text>
+  <line x1="275" y1="156" x2="355" y2="156" stroke="#c62828" stroke-width="2"/>
+  <line x1="275" y1="191" x2="355" y2="191" stroke="#c62828" stroke-width="2"/>
+
+  <rect x="20" y="260" width="255" height="100" rx="8" fill="#c8e6c9" stroke="#2e7d32" stroke-width="1.5"/>
+  <text x="147" y="285" text-anchor="middle" font-weight="bold" fill="#1b5e20">DHT22 (Temp &amp; Humidity)</text>
+  <text x="147" y="310" text-anchor="middle" font-size="13">DATA -&gt; GPIO32 (1-Wire Digital)</text>
+  <text x="147" y="332" text-anchor="middle" font-size="13">VCC -&gt; 3V3 | GND -&gt; GND</text>
+  <text x="147" y="350" text-anchor="middle" font-size="12" fill="#444">Chu ky doc 3s (18-32 C, &lt;= 80%)</text>
+  <line x1="275" y1="306" x2="355" y2="306" stroke="#2e7d32" stroke-width="2"/>
+
+  <rect x="20" y="385" width="255" height="95" rx="8" fill="#e1bee7" stroke="#6a1b9a" stroke-width="1.5"/>
+  <text x="147" y="410" text-anchor="middle" font-weight="bold" fill="#4a148c">Nut BOOT tich hop (GPIO0)</text>
+  <text x="147" y="434" text-anchor="middle" font-size="13">Nhan ngan: Snooze coi 120s</text>
+  <text x="147" y="456" text-anchor="middle" font-size="13">Nhan giu &gt;= 2s: Goi SOS khan cap</text>
+  <line x1="275" y1="416" x2="355" y2="416" stroke="#6a1b9a" stroke-width="2"/>
+
+  <!-- Right Side: OLED, Buzzer, LED -->
+  <rect x="665" y="110" width="255" height="125" rx="8" fill="#bbdefb" stroke="#1565c0" stroke-width="1.5"/>
+  <text x="792" y="135" text-anchor="middle" font-weight="bold" fill="#0d47a1">OLED SSD1306 0.96&quot; (128x64)</text>
+  <text x="792" y="160" text-anchor="middle" font-size="13">SDA -&gt; GPIO21 | SCL -&gt; GPIO22</text>
+  <text x="792" y="182" text-anchor="middle" font-size="13">VCC -&gt; 3V3 | GND -&gt; GND</text>
+  <text x="792" y="204" text-anchor="middle" font-size="12" fill="#444">Dung chung I2C 100kHz (0x3C)</text>
+  <text x="792" y="222" text-anchor="middle" font-size="12" fill="#444">Hien thi BPM, Temp, Hum, [W/M]</text>
+  <line x1="585" y1="156" x2="665" y2="156" stroke="#1565c0" stroke-width="2"/>
+  <line x1="585" y1="191" x2="665" y2="191" stroke="#1565c0" stroke-width="2"/>
+
+  <rect x="665" y="260" width="255" height="95" rx="8" fill="#fff9c4" stroke="#f9a825" stroke-width="1.5"/>
+  <text x="792" y="285" text-anchor="middle" font-weight="bold" fill="#e65100">Active Buzzer (Coi bao dong)</text>
+  <text x="792" y="310" text-anchor="middle" font-size="13">Signal (+) -&gt; GPIO19</text>
+  <text x="792" y="332" text-anchor="middle" font-size="12.5">GND (-) -&gt; GND (keu sau debounce 2s)</text>
+  <line x1="585" y1="301" x2="665" y2="301" stroke="#f9a825" stroke-width="2"/>
+
+  <rect x="665" y="380" width="255" height="95" rx="8" fill="#ffe0b2" stroke="#e65100" stroke-width="1.5"/>
+  <text x="792" y="405" text-anchor="middle" font-weight="bold" fill="#bf360c">LED Canh bao tai cho</text>
+  <text x="792" y="430" text-anchor="middle" font-size="12.5">Anode (+) -&gt; GPIO18 (tro 220 Ohm)</text>
+  <text x="792" y="452" text-anchor="middle" font-size="12.5">Cathode (-) -&gt; GND (nhay 300ms)</text>
+  <line x1="585" y1="411" x2="665" y2="411" stroke="#e65100" stroke-width="2"/>
+
+  <!-- Footer Notes -->
+  <text x="470" y="530" text-anchor="middle" fill="#37474f" font-weight="bold">Nguon cap: Cap Micro-USB 5V vao ESP32 CP2102 | Bus I2C 100kHz dung chung an toan (0x57 &amp; 0x3C)</text>
+</svg>
