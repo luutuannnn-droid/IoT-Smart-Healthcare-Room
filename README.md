@@ -167,7 +167,7 @@ stateDiagram-v2
 
 ### 3.4. Hiển thị vận hành thực tế trên phần cứng
 
-| Chế độ chờ (`IDLE`: `Dat ngon tay...`, `21.7°C`, `WM`) | Chế độ đo (`MEASURING`: `73 BPM`, `SpO2 99%`, sóng PPG) | Cảnh báo tầng 1 (`ALARM: BPM_LOW`, `WM!`, LED đỏ bật) |
+| Chế độ chờ (`IDLE`: `Dat ngon tay...`, `21.7°C`, `60%`, `WM`) | Chế độ đo (`MEASURING`: `73 BPM`, `SpO2 99%`, sóng PPG) | Cảnh báo tầng 1 (`ALARM: BPM_LOW`, `WM!`, LED đỏ bật) |
 | :---: | :---: | :---: |
 | <img src="assets/oled_idle.jpg" width="270" alt="OLED chế độ chờ IDLE"/> | <img src="assets/oled_measuring.jpg" width="270" alt="OLED đo bình thường"/> | <img src="assets/oled_alarm.jpg" width="270" alt="OLED và LED cảnh báo tầng 1"/> |
 
