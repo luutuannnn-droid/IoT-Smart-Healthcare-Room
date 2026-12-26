@@ -1,5 +1,5 @@
 // ===================================================================
-// config.h - Cấu hình chung: WiFi, MQTT, GPIO, MAX30102, ngưỡng, mô phỏng
+// config.h - Cấu hình chung: WiFi, WiFiManager, MQTT, GPIO, MAX30102 (BPM+SpO2), ngưỡng
 // ===================================================================
 #pragma once
 
@@ -8,7 +8,7 @@
 #define SIMULATION_MODE     0
 #endif
 
-// ---- Wi-Fi ----
+// ---- Wi-Fi & WiFiManager (Cấu hình động qua điện thoại khi đổi Wi-Fi) ----
 #if SIMULATION_MODE
   #define WIFI_SSID         "Wokwi-GUEST"
   #define WIFI_PASS         ""
@@ -20,6 +20,9 @@
     #define WIFI_PASS       "YOUR_WIFI_PASSWORD"
   #endif
 #endif
+#define WIFI_AP_NAME            "SmartRoom_WiFi_Setup"
+#define WIFI_AP_PASS            "12345678"
+#define WIFI_CONNECT_TIMEOUT_MS 12000
 
 // ---- MQTT (định danh riêng theo môn học tránh trùng trên broker công cộng) ----
 #define MQTT_HOST           "broker.hivemq.com"
@@ -27,17 +30,17 @@
 #define TOPIC_TELEMETRY     "phy3640/tuan23001637/smart_room/telemetry"
 #define TOPIC_COMMAND       "phy3640/tuan23001637/smart_room/command"
 #define TOPIC_STATUS        "phy3640/tuan23001637/smart_room/status"
-#define CMD_TOKEN           "tuan23001637"   // Lệnh SET_LIMIT từ Node-RED phải kèm đúng token này
+#define CMD_TOKEN           "tuan23001637"
 
 // ---- Chân phần cứng (ESP32 CP2102) ----
 #define PIN_I2C_SDA         21
 #define PIN_I2C_SCL         22
 #define PIN_DHT             32
 #define DHT_TYPE            DHT22
-#define PIN_BUZZER          19
-#define PIN_LED             18
-#define PIN_BTN_BOOT        0        // Nút BOOT tích hợp trên mạch (nhấn ngắn: Snooze, nhấn giữ 2s: SOS)
-#define PIN_SIM_BPM         34       // Chỉ dùng trong SIMULATION_MODE (chiết áp mô phỏng nhịp tim 0..160 BPM)
+#define PIN_BUZZER          27
+#define PIN_LED             26
+#define PIN_BTN_BOOT        0
+#define PIN_SIM_BPM         34
 
 // ---- OLED SSD1306 ----
 #define SCREEN_WIDTH        128
@@ -45,42 +48,47 @@
 #define OLED_RESET          -1
 #define OLED_ADDR           0x3C
 
-// ---- MAX30102 ----
-#define MAX_LED_BRIGHTNESS  0x1F     // ~6 mA, tránh bão hòa ánh sáng gây mất nhịp
+// ---- MAX30102 (Đo song song Nhịp tim BPM + Nồng độ oxy SpO2) ----
+#define MAX_LED_BRIGHTNESS  0x24
 #define MAX_SAMPLE_AVERAGE  4
-#define MAX_LED_MODE        2        // 2 = Red + IR
-#define MAX_SAMPLE_RATE     200      // 200 / 4 = 50 mẫu/giây
+#define MAX_LED_MODE        2
+#define MAX_SAMPLE_RATE     200
 #define MAX_PULSE_WIDTH     411
-#define MAX_ADC_RANGE       16384    // Dải ADC rộng hơn để tránh bão hòa ánh sáng
-#define MAX_RED_AMPLITUDE   0x00     // Tắt LED đỏ (chỉ dùng IR đo BPM) để giảm sụt áp nguồn 3.3V
+#define MAX_ADC_RANGE       4096
+#define MAX_RED_AMPLITUDE   0x16
 
-// ---- Thuật toán nhịp tim & lọc nhiễu ----
-#define FINGER_THRESHOLD    30000    // IR > ngưỡng => có ngón tay
-#define FINGER_TIMEOUT_MS   1000     // Mất tín hiệu > 1 giây => coi như nhấc tay
-#define SETTLE_MS           1000     // Chờ ổn định 1 giây đầu khi mới đặt tay
-#define BEAT_TIMEOUT_MS     5000     // Có tay nhưng > 5 giây không bắt được nhịp => reset tránh treo số cũ
-#define RATE_WINDOW_SIZE    5        // Cửa sổ lọc cắt ngoại lai (Trimmed Mean) cho BPM
+// ---- Thuật toán nhịp tim, SpO2 & đồ thị sóng PPG ----
+#define FINGER_THRESHOLD    30000
+#define FINGER_TIMEOUT_MS   1000
+#define SETTLE_MS           1000
+#define BEAT_TIMEOUT_MS     10000
+#define RATE_WINDOW_SIZE    5
 #define BPM_MIN_VALID       40
 #define BPM_MAX_VALID       160
+#define SPO2_MIN_VALID      70
+#define SPO2_MAX_VALID      100
+#define WAVE_WIDTH          128
 
 // ---- Ngưỡng cảnh báo mặc định (lưu vào Flash NVS, đổi được từ xa qua Node-RED) ----
 #define BPM_LOW_DEFAULT     50
-#define BPM_HIGH_DEFAULT    100      // Chuẩn nhịp tim nghỉ người trưởng thành (60-100 BPM)
-#define TEMP_LOW_DEFAULT    18.0f    // Phòng quá lạnh (nguy cơ co mạch/đột quỵ)
-#define TEMP_HIGH_DEFAULT   32.0f    // Phòng quá nóng
-#define HUM_HIGH_DEFAULT    80.0f    // Độ ẩm quá cao (gây bí/khó thở)
+#define BPM_HIGH_DEFAULT    100
+#define SPO2_LOW_DEFAULT    94
+#define TEMP_LOW_DEFAULT    18.0f
+#define TEMP_HIGH_DEFAULT   32.0f
+#define HUM_HIGH_DEFAULT    80.0f
 
 // ---- Cơ chế cảnh báo tại chỗ (Tầng 1 trên ESP32; Tầng 2 lọc >= 15s trên Node-RED) ----
-#define ALARM_DELAY_MS      2000     // Vượt ngưỡng liên tục 2 giây mới kêu còi tại chỗ
-#define ALARM_SNOOZE_MS     120000   // Tạm tắt tiếng còi 120 giây khi nhấn nút BOOT (LED & MQTT vẫn cảnh báo)
-#define SOS_HOLD_MS         2000     // Nhấn giữ nút BOOT >= 2 giây để kích hoạt SOS khẩn cấp
-#define SOS_DURATION_MS     15000    // Giữ trạng thái SOS tối thiểu 15 giây (hoặc tắt bằng nút / lệnh MQTT)
+#define ALARM_DELAY_MS      2000
+#define ALARM_SNOOZE_MS     120000
+#define SOS_HOLD_MS         2000
+#define SOS_DURATION_MS     15000
 #define NVS_NAMESPACE       "smart_room"
 
 // ---- Chu kỳ (ms) ----
 #define TELEMETRY_PERIOD_MS 1000
 #define DHT_PERIOD_MS       3000
-#define OLED_PERIOD_MS      500
+#define OLED_IDLE_PERIOD_MS 1000
+#define OLED_WAVE_PERIOD_MS 350
 #define ALARM_BLINK_MS      300
 #define WIFI_RETRY_MS       10000
 #define MQTT_RETRY_MS       3000

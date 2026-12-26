@@ -15,19 +15,19 @@
 
     <text x="572" y="160" text-anchor="end">GPIO21 (SDA)</text>
     <text x="572" y="195" text-anchor="end">GPIO22 (SCL)</text>
-    <text x="572" y="305" text-anchor="end">GPIO19</text>
-    <text x="572" y="415" text-anchor="end">GPIO18</text>
+    <text x="572" y="305" text-anchor="end">GPIO27</text>
+    <text x="572" y="415" text-anchor="end">GPIO26</text>
   </g>
-  <text x="470" y="460" text-anchor="middle" fill="#80cbc4" font-size="12">Core 1: Sensors + Filter + OLED</text>
-  <text x="470" y="478" text-anchor="middle" fill="#80cbc4" font-size="12">Core 0: Wi-Fi + MQTT Telemetry</text>
+  <text x="470" y="460" text-anchor="middle" fill="#80cbc4" font-size="12">Core 1: BPM + SpO2 + OLED PPG Wave</text>
+  <text x="470" y="478" text-anchor="middle" fill="#80cbc4" font-size="12">Core 0: WiFiManager + MQTT Telemetry</text>
 
   <!-- Left Side: Sensors & Button -->
   <rect x="20" y="110" width="255" height="125" rx="8" fill="#ffcdd2" stroke="#c62828" stroke-width="1.5"/>
-  <text x="147" y="135" text-anchor="middle" font-weight="bold" fill="#b71c1c">MAX30102 (PPG Heart Rate)</text>
+  <text x="147" y="135" text-anchor="middle" font-weight="bold" fill="#b71c1c">MAX30102 (BPM &amp; SpO2)</text>
   <text x="147" y="160" text-anchor="middle" font-size="13">SDA -&gt; GPIO21 | SCL -&gt; GPIO22</text>
   <text x="147" y="182" text-anchor="middle" font-size="13">VIN -&gt; 3V3 | GND -&gt; GND</text>
-  <text x="147" y="204" text-anchor="middle" font-size="12" fill="#444">I2C 100kHz (Addr 0x57), 50 SPS</text>
-  <text x="147" y="222" text-anchor="middle" font-size="12" fill="#444">FIFO Timestamp + Trimmed Mean</text>
+  <text x="147" y="204" text-anchor="middle" font-size="12" fill="#444">I2C 100kHz (Addr 0x57), Red + IR</text>
+  <text x="147" y="222" text-anchor="middle" font-size="12" fill="#444">Trimmed Mean BPM + Maxim SpO2</text>
   <line x1="275" y1="156" x2="355" y2="156" stroke="#c62828" stroke-width="2"/>
   <line x1="275" y1="191" x2="355" y2="191" stroke="#c62828" stroke-width="2"/>
 
@@ -50,19 +50,19 @@
   <text x="792" y="160" text-anchor="middle" font-size="13">SDA -&gt; GPIO21 | SCL -&gt; GPIO22</text>
   <text x="792" y="182" text-anchor="middle" font-size="13">VCC -&gt; 3V3 | GND -&gt; GND</text>
   <text x="792" y="204" text-anchor="middle" font-size="12" fill="#444">Dung chung I2C 100kHz (0x3C)</text>
-  <text x="792" y="222" text-anchor="middle" font-size="12" fill="#444">Hien thi BPM, Temp, Hum, [W/M]</text>
+  <text x="792" y="222" text-anchor="middle" font-size="12" fill="#444">BPM, SpO2, PPG Wave, [W/M/A]</text>
   <line x1="585" y1="156" x2="665" y2="156" stroke="#1565c0" stroke-width="2"/>
   <line x1="585" y1="191" x2="665" y2="191" stroke="#1565c0" stroke-width="2"/>
 
   <rect x="665" y="260" width="255" height="95" rx="8" fill="#fff9c4" stroke="#f9a825" stroke-width="1.5"/>
   <text x="792" y="285" text-anchor="middle" font-weight="bold" fill="#e65100">Active Buzzer (Coi bao dong)</text>
-  <text x="792" y="310" text-anchor="middle" font-size="13">Signal (+) -&gt; GPIO19</text>
+  <text x="792" y="310" text-anchor="middle" font-size="13">Signal (+) -&gt; GPIO27</text>
   <text x="792" y="332" text-anchor="middle" font-size="12.5">GND (-) -&gt; GND (keu sau debounce 2s)</text>
   <line x1="585" y1="301" x2="665" y2="301" stroke="#f9a825" stroke-width="2"/>
 
   <rect x="665" y="380" width="255" height="95" rx="8" fill="#ffe0b2" stroke="#e65100" stroke-width="1.5"/>
   <text x="792" y="405" text-anchor="middle" font-weight="bold" fill="#bf360c">LED Canh bao tai cho</text>
-  <text x="792" y="430" text-anchor="middle" font-size="12.5">Anode (+) -&gt; GPIO18 (tro 220 Ohm)</text>
+  <text x="792" y="430" text-anchor="middle" font-size="12.5">Anode (+) -&gt; GPIO26 (tro 220 Ohm)</text>
   <text x="792" y="452" text-anchor="middle" font-size="12.5">Cathode (-) -&gt; GND (nhay 300ms)</text>
   <line x1="585" y1="411" x2="665" y2="411" stroke="#e65100" stroke-width="2"/>
 

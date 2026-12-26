@@ -3,41 +3,79 @@
   "author": "PHY3640 - Smart Healthcare Room Monitor (Luu Minh Tuan - 23001637)",
   "editor": "wokwi",
   "parts": [
-    { "type": "board-esp32-devkit-c-v4", "id": "esp", "top": 0, "left": 0, "attrs": {} },
-    { "type": "board-ssd1306", "id": "oled", "top": -155, "left": 180, "attrs": { "i2cAddress": "0x3c" } },
-    { "type": "wokwi-dht22", "id": "dht", "top": -150, "left": -155, "attrs": { "temperature": "28.5", "humidity": "65" } },
-    { "type": "wokwi-potentiometer", "id": "potBpm", "top": 20, "left": -175, "attrs": { "label": "SIM BPM (0-160)" } },
-    { "type": "wokwi-buzzer", "id": "bz", "top": 20, "left": 215, "attrs": { "volume": "0.1" } },
-    { "type": "wokwi-led", "id": "ledAlarm", "top": 150, "left": 225, "attrs": { "color": "red", "label": "ALARM" } },
-    { "type": "wokwi-resistor", "id": "rLed", "top": 155, "left": 145, "rotate": 0, "attrs": { "value": "220" } },
-    { "type": "wokwi-pushbutton", "id": "btnSos", "top": 160, "left": -165, "attrs": { "color": "red", "label": "BOOT / SOS" } }
+    { "type": "board-esp32-devkit-c-v4", "id": "esp", "top": -19.2, "left": 4.84, "attrs": {} },
+    {
+      "type": "board-ssd1306",
+      "id": "oled",
+      "top": 99.14,
+      "left": 288.23,
+      "attrs": { "i2cAddress": "0x3c" }
+    },
+    {
+      "type": "wokwi-dht22",
+      "id": "dht",
+      "top": -172.5,
+      "left": -111,
+      "attrs": { "temperature": "28.5", "humidity": "65" }
+    },
+    {
+      "type": "wokwi-potentiometer",
+      "id": "potBpm",
+      "top": 10.6,
+      "left": -222.1,
+      "rotate": 270,
+      "attrs": { "label": "SIM BPM (0-160)" }
+    },
+    {
+      "type": "wokwi-buzzer",
+      "id": "bz",
+      "top": -160.8,
+      "left": 165,
+      "attrs": { "volume": "0.1" }
+    },
+    {
+      "type": "wokwi-led",
+      "id": "ledAlarm",
+      "top": 61,
+      "left": 193.6,
+      "rotate": 90,
+      "attrs": { "color": "red", "label": "ALARM" }
+    },
+    {
+      "type": "wokwi-resistor",
+      "id": "rLed",
+      "top": 90.35,
+      "left": 124.8,
+      "attrs": { "value": "220" }
+    },
+    {
+      "type": "wokwi-pushbutton",
+      "id": "btnSos",
+      "top": 188.6,
+      "left": 144,
+      "attrs": { "color": "red", "label": "BOOT / SOS" }
+    }
   ],
   "connections": [
     [ "esp:TX", "$serialMonitor:RX", "", [] ],
     [ "esp:RX", "$serialMonitor:TX", "", [] ],
-
-    [ "oled:VCC", "esp:3V3", "red", [ "v0" ] ],
+    [ "oled:VCC", "esp:3V3", "red", [ "v-153.6", "h-326.4" ] ],
     [ "oled:GND", "esp:GND.2", "black", [ "v0" ] ],
     [ "oled:SDA", "esp:21", "green", [ "v0" ] ],
     [ "oled:SCL", "esp:22", "blue", [ "v0" ] ],
-
-    [ "dht:VCC", "esp:3V3", "red", [ "v0" ] ],
+    [ "dht:VCC", "esp:3V3", "red", [ "v67.2", "h105.45" ] ],
     [ "dht:GND", "esp:GND.1", "black", [ "v0" ] ],
     [ "dht:SDA", "esp:32", "yellow", [ "v0" ] ],
-
-    [ "potBpm:VCC", "esp:3V3", "red", [ "v0" ] ],
+    [ "potBpm:VCC", "esp:3V3", "red", [ "v-28", "h163.05" ] ],
     [ "potBpm:GND", "esp:GND.1", "black", [ "v0" ] ],
     [ "potBpm:SIG", "esp:34", "orange", [ "v0" ] ],
-
-    [ "bz:1", "esp:GND.2", "black", [ "v0" ] ],
-    [ "bz:2", "esp:19", "purple", [ "v0" ] ],
-
-    [ "rLed:1", "esp:18", "red", [ "v0" ] ],
+    [ "bz:1", "esp:GND.2", "black", [ "v57.6", "h-86.4" ] ],
+    [ "bz:2", "esp:27", "purple", [ "h-214.3", "v168.3" ] ],
+    [ "rLed:1", "esp:26", "red", [ "v0" ] ],
     [ "rLed:2", "ledAlarm:A", "red", [ "v0" ] ],
     [ "ledAlarm:C", "esp:GND.3", "black", [ "v0" ] ],
-
-    [ "btnSos:1.l", "esp:0", "magenta", [ "h0" ] ],
-    [ "btnSos:2.l", "esp:GND.1", "black", [ "h0" ] ]
+    [ "btnSos:1.l", "esp:0", "magenta", [ "h-19.2", "v-124.8" ] ],
+    [ "btnSos:2.l", "esp:GND.1", "black", [ "h-211.2", "v-143.8" ] ]
   ],
   "dependencies": {}
 }

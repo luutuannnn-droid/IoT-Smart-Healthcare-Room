@@ -1,0 +1,54 @@
+{
+  "version": "2.0.0",
+  "tasks": [
+    {
+      "label": "Upload ESP32 (esp32dev)",
+      "type": "shell",
+      "command": "python -m platformio run -e esp32dev -t upload",
+      "group": {
+        "kind": "build",
+        "isDefault": true
+      },
+      "presentation": {
+        "reveal": "always",
+        "panel": "dedicated",
+        "clear": true
+      },
+      "problemMatcher": []
+    },
+    {
+      "label": "Build ESP32 (esp32dev)",
+      "type": "shell",
+      "command": "python -m platformio run -e esp32dev",
+      "group": "build",
+      "presentation": {
+        "reveal": "always",
+        "panel": "dedicated",
+        "clear": true
+      },
+      "problemMatcher": []
+    },
+    {
+      "label": "Serial Monitor (COM4)",
+      "type": "shell",
+      "command": "python -m platformio device monitor -p COM4 -b 115200 --echo",
+      "presentation": {
+        "reveal": "always",
+        "panel": "dedicated",
+        "clear": true
+      },
+      "problemMatcher": []
+    },
+    {
+      "label": "Start Node-RED",
+      "type": "shell",
+      "command": "node-red",
+      "isBackground": true,
+      "presentation": {
+        "reveal": "always",
+        "panel": "dedicated"
+      },
+      "problemMatcher": []
+    }
+  ]
+}
